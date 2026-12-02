@@ -16,7 +16,7 @@ function compile(gl, type, source) {
  * Renvoie null si WebGL n'est pas disponible.
  */
 export function createCrt(canvas) {
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false });
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true });
   if (!gl) return null;
 
   const program = gl.createProgram();

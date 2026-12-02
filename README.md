@@ -24,7 +24,10 @@ racine de domaine.
   constantes en tête de fichier.
 - `src/main.js` : les timelines GSAP d'allumage et d'extinction, qui pilotent
   les uniforms du shader.
-- `src/style.scss` : le téléviseur dessiné en CSS, en attendant une photo.
+- `src/style.scss` : la scène. La photo (Francisco Andreotti, Unsplash) couvre
+  l'écran, cadrée sur le poste ; l'écran et le bouton sont posés en % de la
+  photo, d'après des mesures faites sur l'original 4000 × 6000 (variables en
+  tête de fichier).
 
 La vidéo diffusée se dépose dans `public/video/emission.mp4` (H.264 + AAC).
 Sans elle, le poste affiche une mire. Elle est cadrée en *cover* dans un écran

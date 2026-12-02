@@ -8,11 +8,13 @@ import { createTestCard } from './testcard.js';
 // Tant qu'il manque, le poste affiche la mire.
 const VIDEO_URL = `${import.meta.env.BASE_URL}video/emission.mp4`;
 
-const tv = document.querySelector('[data-tv]');
-const screen = document.querySelector('[data-screen]');
-const canvas = document.querySelector('[data-canvas]');
-const button = document.querySelector('[data-power]');
-const label = button.querySelector('.Tv-powerLabel');
+const scene = document.querySelector('[data-scene]');
+const stage = scene.querySelector('.Stage');
+const screen = scene.querySelector('[data-screen]');
+const canvas = scene.querySelector('[data-canvas]');
+const button = scene.querySelector('[data-power]');
+const label = button.querySelector('.Stage-powerLabel');
+const hint = scene.querySelector('[data-hint]');
 
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sound = createSound();
@@ -30,6 +32,51 @@ video.addEventListener('error', () => { hasVideo = false; });
 const state = { scaleX: 0, scaleY: 0, flash: 0, static: 0, roll: 0, dot: 0, signal: 0 };
 let isOn = false;
 let timeline = null;
+let source = testCard;
+
+/**
+ * Couleur moyenne de l'image diffusée, échantillonnée sur 8 × 8 pixels
+ * dix fois par seconde : elle teinte la lumière projetée dans la cuisine.
+ */
+const probe = document.createElement('canvas');
+probe.width = 8;
+probe.height = 8;
+const probeCtx = probe.getContext('2d', { willReadFrequently: true });
+const tint = { r: 0.8, g: 0.85, b: 1, luma: 0.6 };
+let lastProbe = -1;
+
+function sampleTint(time) {
+  if (time - lastProbe < 0.1) return;
+  if (source === video && video.readyState < video.HAVE_CURRENT_DATA) return;
+  lastProbe = time;
+  probeCtx.drawImage(source, 0, 0, 8, 8);
+  const data = probeCtx.getImageData(0, 0, 8, 8).data;
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    r += data[i];
+    g += data[i + 1];
+    b += data[i + 2];
+  }
+  const n = (data.length / 4) * 255;
+  tint.r += (r / n - tint.r) * 0.4;
+  tint.g += (g / n - tint.g) * 0.4;
+  tint.b += (b / n - tint.b) * 0.4;
+  tint.luma = 0.3 * tint.r + 0.59 * tint.g + 0.11 * tint.b;
+}
+
+// Intensité et teinte de la lumière du tube, en variables CSS.
+function updateGlow(time) {
+  sampleTint(time);
+  const area = Math.min(state.scaleX * state.scaleY * 4, 1);
+  const beam = Math.max(state.flash, state.static * 0.7);
+  const level = (Math.max(beam, state.signal * (0.3 + 0.7 * tint.luma)) * (0.35 + 0.65 * area) + state.dot * 0.2)
+    * (0.93 + 0.07 * Math.random());
+  const mix = (c) => Math.round((c + (1 - c) * beam) * 255);
+  scene.style.setProperty('--glow', (level * 0.55).toFixed(3));
+  scene.style.setProperty('--glow-rgb', `${mix(tint.r)} ${mix(tint.g)} ${mix(tint.b)}`);
+}
 
 const crt = createCrt(canvas);
 
@@ -40,29 +87,38 @@ if (crt) {
     idleDrawn = false;
   }).observe(canvas);
 
-  // Poste éteint et animation finie : une seule image suffit.
+  // Poste éteint et animation finie : une dernière image, puis plus rien.
   gsap.ticker.add((time) => {
     const busy = isOn || timeline?.isActive();
     if (!busy && idleDrawn) return;
     crt.render(state, time);
+    updateGlow(time);
     idleDrawn = !busy;
   });
 } else {
   // Sans WebGL : la vidéo s'affiche telle quelle dans l'écran.
-  video.className = 'Tv-fallback';
+  video.className = 'Stage-fallback';
   screen.append(video);
 }
 
-function setSource() {
+function setSource(next) {
+  source = next;
+  lastProbe = -1;
+  crt?.setSource(next);
+}
+
+function startProgram() {
   if (hasVideo) {
     video.currentTime = 0;
     video.play().catch(() => {});
   }
-  crt?.setSource(hasVideo ? video : testCard);
+  setSource(hasVideo ? video : testCard);
 }
 
 function updateButton() {
-  tv.classList.toggle('is-on', isOn);
+  stage.classList.toggle('is-on', isOn);
+  stage.classList.add('was-used');
+  hint.classList.add('is-hidden');
   button.setAttribute('aria-pressed', String(isOn));
   label.textContent = isOn ? 'Éteindre la télévision' : 'Allumer la télévision';
 }
@@ -71,7 +127,7 @@ function powerOn() {
   isOn = true;
   updateButton();
   timeline?.kill();
-  setSource();
+  startProgram();
   sound.powerOn();
 
   if (reduceMotion) {
@@ -119,7 +175,7 @@ function powerOff() {
 // Fin de l'émission : un coup de neige et retour à la mire.
 video.addEventListener('ended', () => {
   if (!isOn) return;
-  crt?.setSource(testCard);
+  setSource(testCard);
   sound.glitch();
   if (!reduceMotion) gsap.fromTo(state, { static: 0.8 }, { static: 0, duration: 0.7, ease: 'power2.in' });
 });

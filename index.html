@@ -8,28 +8,31 @@
     <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <main class="Scene">
-      <div class="Tv" data-tv>
-        <div class="Tv-cabinet">
-          <div class="Tv-bezel">
-            <div class="Tv-screen" data-screen>
-              <canvas class="Tv-canvas" data-canvas aria-hidden="true"></canvas>
-            </div>
-          </div>
-
-          <div class="Tv-panel">
-            <div class="Tv-grille" aria-hidden="true"></div>
-            <span class="Tv-knob" aria-hidden="true"></span>
-            <span class="Tv-knob" aria-hidden="true"></span>
-            <button class="Tv-power" type="button" aria-pressed="false" data-power>
-              <span class="Tv-led" aria-hidden="true"></span>
-              <span class="Tv-powerLabel">Allumer la télévision</span>
-            </button>
-          </div>
+    <main class="Scene" data-scene>
+      <!-- La scène garde les proportions de la photo : tout s'y place en %. -->
+      <div class="Stage">
+        <img
+          class="Stage-photo"
+          src="/src/assets/cuisine-1800.webp"
+          srcset="/src/assets/cuisine-1000.webp 1000w, /src/assets/cuisine-1800.webp 1800w, /src/assets/cuisine-2600.webp 2600w"
+          sizes="max(100vw, 66.67vh)"
+          width="4000"
+          height="6000"
+          alt="Un petit téléviseur orange des années 70 posé sur le plan de travail d’une cuisine baignée de soleil."
+        />
+        <div class="Stage-glow" aria-hidden="true"></div>
+        <div class="Stage-screen" data-screen>
+          <canvas class="Stage-canvas" data-canvas aria-hidden="true"></canvas>
         </div>
+        <button class="Stage-power" type="button" aria-pressed="false" data-power>
+          <span class="Stage-powerLabel">Allumer la télévision</span>
+        </button>
       </div>
 
-      <p class="Scene-hint">Appuie sur le bouton rouge pour allumer le poste.</p>
+      <p class="Scene-hint" data-hint>Appuie sur le premier bouton sous l’écran pour allumer le poste.</p>
+      <p class="Scene-credit">
+        Photo&nbsp;: <a href="https://unsplash.com/photos/MwrpaS_6f2U">Francisco Andreotti</a> sur Unsplash
+      </p>
     </main>
   </body>
 </html>

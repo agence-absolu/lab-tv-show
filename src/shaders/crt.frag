@@ -18,7 +18,7 @@ uniform float uSignal;      // présence de l'image
 
 const float CURVE = 0.11;   // bombé du verre
 const float CORNER = 0.09;  // arrondi des coins de l'image
-const vec3 GLASS = vec3(0.035, 0.04, 0.038); // verre éteint
+const vec3 GLASS = vec3(0.05, 0.055, 0.05);  // noir du tube allumé
 const vec3 BEAM = vec3(0.85, 0.93, 1.0);     // blanc bleuté du faisceau
 
 float hash(vec2 p) {
@@ -98,18 +98,21 @@ void main() {
   float v = max(16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y), 0.0);
   col *= pow(v, 0.2) * 1.15;
 
-  // Faisceau surexposé à l'allumage.
+  // Faisceau surexposé à l'allumage ; le noir d'un tube allumé reste gris.
   col = mix(col, BEAM * 1.5, uFlash);
+  col = clamp(GLASS + col * (1.0 - GLASS), 0.0, 1.0);
 
-  vec3 color = mix(GLASS, col, open);
-
-  // Halo autour de la ligne lumineuse.
+  // Halo autour de la ligne lumineuse et point rémanent au centre.
   float dist = length(max(d, 0.0) * vec2(screenAspect, 1.0));
-  color += BEAM * exp(-dist * 45.0) * uFlash * 0.7 * (1.0 - open);
-
-  // Point rémanent au centre.
   float r = length((uv - 0.5) * vec2(screenAspect, 1.0));
-  color += BEAM * (exp(-r * 70.0) * 1.5 + exp(-r * 16.0) * 0.25) * uDot;
+  vec3 light = BEAM * (
+    exp(-dist * 45.0) * uFlash * 0.7 * (1.0 - open) +
+    (exp(-r * 70.0) * 1.5 + exp(-r * 16.0) * 0.25) * uDot
+  ) * inside;
 
-  gl_FragColor = vec4(mix(GLASS * 0.6, color, inside), 1.0);
+  // Canevas transparent hors de l'image : le verre de la photo reste visible.
+  // Sortie en alpha prémultiplié.
+  float a = open * inside;
+  float alpha = min(a + max(light.r, max(light.g, light.b)), 1.0);
+  gl_FragColor = vec4(min(col * a + light, vec3(alpha)), alpha);
 }
