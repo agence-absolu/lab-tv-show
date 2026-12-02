@@ -1,0 +1,247 @@
+// Téléviseur dessiné en CSS : tout est exprimé en cqw (largeur du poste),
+// il garde donc ses proportions à toutes les tailles.
+
+$wood-dark: #3d2414;
+$wood-light: #7a4a28;
+$plastic: #1b1a19;
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: radial-gradient(ellipse at 50% 35%, #2a2a30 0%, #17171a 60%);
+  color: #f2efe9;
+  display: grid;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.6;
+  min-height: 100dvh;
+  padding: 2rem 1rem;
+  place-items: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+.Scene {
+  display: grid;
+  gap: 2rem;
+  justify-items: center;
+  width: min(100%, 56rem);
+
+  &-hint {
+    color: rgba(242, 239, 233, 0.6);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+}
+
+.Tv {
+  aspect-ratio: 1.45;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+
+  // Pieds du meuble.
+  &::before,
+  &::after {
+    background: linear-gradient(90deg, $wood-dark, #241409);
+    border-radius: 0 0 0.6cqw 0.6cqw;
+    bottom: 0;
+    content: '';
+    height: 8%;
+    position: absolute;
+    transform: skewX(-8deg);
+    width: 3cqw;
+  }
+
+  &::before {
+    left: 9%;
+  }
+
+  &::after {
+    right: 9%;
+    transform: skewX(8deg);
+  }
+
+  &-cabinet {
+    background:
+      repeating-linear-gradient(
+        96deg,
+        rgba(0, 0, 0, 0.08) 0 0.25cqw,
+        transparent 0.25cqw 0.9cqw,
+        rgba(255, 255, 255, 0.04) 0.9cqw 1.1cqw,
+        transparent 1.1cqw 2.2cqw
+      ),
+      linear-gradient(170deg, $wood-light 0%, #5a3519 55%, $wood-dark 100%);
+    border-radius: 3cqw;
+    box-shadow:
+      inset 0 0.3cqw 0 rgba(255, 255, 255, 0.12),
+      inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.45),
+      0 3cqw 5cqw rgba(0, 0, 0, 0.55);
+    inset: 0 0 6% 0;
+    position: absolute;
+  }
+
+  &-bezel {
+    background: linear-gradient(160deg, #2b2927, $plastic 60%, #0e0d0c);
+    border-radius: 2.4cqw;
+    box-shadow:
+      inset 0 0.2cqw 0.3cqw rgba(255, 255, 255, 0.08),
+      0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.5);
+    height: 84%;
+    left: 4%;
+    padding: 3.2cqw;
+    position: absolute;
+    top: 8%;
+    width: 68%;
+  }
+
+  &-screen {
+    background: #0b0c0b;
+    border-radius: 9% / 12%;
+    box-shadow: 0 0 0 0.5cqw #0a0a09;
+    height: 100%;
+    overflow: hidden;
+    position: relative;
+    width: 100%;
+
+    // Reflet du verre bombé, posé sur l'image.
+    &::after {
+      background:
+        radial-gradient(ellipse 70% 45% at 30% 18%, rgba(255, 255, 255, 0.12), transparent 70%),
+        radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+      border-radius: inherit;
+      box-shadow: inset 0 0 3cqw rgba(0, 0, 0, 0.8);
+      content: '';
+      inset: 0;
+      pointer-events: none;
+      position: absolute;
+    }
+  }
+
+  &-canvas,
+  &-fallback {
+    display: block;
+    height: 100%;
+    width: 100%;
+  }
+
+  &-fallback {
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  &.is-on &-fallback {
+    opacity: 1;
+  }
+
+  &-panel {
+    align-items: center;
+    background: linear-gradient(180deg, #2a2724, $plastic);
+    border-radius: 1.6cqw;
+    box-shadow: inset 0 0.2cqw 0.3cqw rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 2.4cqw;
+    height: 84%;
+    padding: 2.4cqw 2cqw;
+    position: absolute;
+    right: 4%;
+    top: 8%;
+    width: 20%;
+  }
+
+  // Grille du haut-parleur.
+  &-grille {
+    background: repeating-linear-gradient(180deg, #0a0908 0 0.5cqw, #3a3633 0.5cqw 0.9cqw);
+    border-radius: 0.8cqw;
+    box-shadow: inset 0 0.2cqw 0.4cqw rgba(0, 0, 0, 0.7);
+    flex: 1;
+    width: 100%;
+  }
+
+  &-knob {
+    aspect-ratio: 1;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 45%),
+      repeating-conic-gradient(#c9c2b6 0 6deg, #a39b8e 6deg 12deg);
+    border-radius: 50%;
+    box-shadow:
+      0 0.4cqw 0.8cqw rgba(0, 0, 0, 0.6),
+      inset 0 -0.3cqw 0.4cqw rgba(0, 0, 0, 0.3);
+    position: relative;
+    width: 8cqw;
+
+    // Repère.
+    &::after {
+      background: #2b2622;
+      border-radius: 0.2cqw;
+      content: '';
+      height: 35%;
+      left: calc(50% - 0.25cqw);
+      position: absolute;
+      top: 6%;
+      width: 0.5cqw;
+    }
+
+    &:nth-of-type(2) {
+      transform: rotate(-60deg);
+    }
+  }
+
+  &-power {
+    align-items: center;
+    background: linear-gradient(180deg, #b3261e, #7d1610);
+    border: 0;
+    border-radius: 1cqw;
+    box-shadow:
+      0 0.5cqw 0 #4a0d09,
+      0 0.8cqw 1.2cqw rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+    display: flex;
+    height: 5cqw;
+    justify-content: center;
+    transition: box-shadow 0.08s, transform 0.08s;
+    width: 100%;
+
+    &:active {
+      box-shadow:
+        0 0.15cqw 0 #4a0d09,
+        0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.6);
+      transform: translateY(0.35cqw);
+    }
+
+    &:focus-visible {
+      outline: 0.4cqw solid #f2efe9;
+      outline-offset: 0.6cqw;
+    }
+  }
+
+  // Le libellé reste lisible par les lecteurs d'écran.
+  &-powerLabel {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  &-led {
+    background: #3a0d0a;
+    border-radius: 50%;
+    box-shadow: inset 0 0.1cqw 0.2cqw rgba(0, 0, 0, 0.6);
+    height: 1.4cqw;
+    transition: background 0.2s, box-shadow 0.2s;
+    width: 1.4cqw;
+  }
+
+  &.is-on &-led {
+    background: #ffd84a;
+    box-shadow:
+      0 0 0.8cqw #ffd84a,
+      0 0 2cqw rgba(255, 216, 74, 0.6);
+  }
+}

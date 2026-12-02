@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TV Show — Lab Absolu</title>
+    <meta name="description" content="Une démo de plus dans l’univers du Lab Absolu." />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main class="Scene">
+      <div class="Tv" data-tv>
+        <div class="Tv-cabinet">
+          <div class="Tv-bezel">
+            <div class="Tv-screen" data-screen>
+              <canvas class="Tv-canvas" data-canvas aria-hidden="true"></canvas>
+            </div>
+          </div>
+
+          <div class="Tv-panel">
+            <div class="Tv-grille" aria-hidden="true"></div>
+            <span class="Tv-knob" aria-hidden="true"></span>
+            <span class="Tv-knob" aria-hidden="true"></span>
+            <button class="Tv-power" type="button" aria-pressed="false" data-power>
+              <span class="Tv-led" aria-hidden="true"></span>
+              <span class="Tv-powerLabel">Allumer la télévision</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="Scene-hint">Appuie sur le bouton rouge pour allumer le poste.</p>
+    </main>
+  </body>
+</html>
