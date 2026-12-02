@@ -46,6 +46,7 @@ export function createCrt(canvas) {
     roll: uniform('uRoll'),
     dot: uniform('uDot'),
     signal: uniform('uSignal'),
+    mono: uniform('uMono'),
   };
 
   // Texture de la source (vidéo ou mire). Tailles quelconques : pas de mipmap, bords bloqués.
@@ -75,9 +76,10 @@ export function createCrt(canvas) {
       lastFrame = source.currentTime;
       aspect = source.videoWidth / source.videoHeight;
     } else {
-      if (lastFrame === 0) return;
+      // Canevas ou image fixe : un seul envoi, une fois l'image chargée.
+      if (lastFrame === 0 || source.complete === false) return;
       lastFrame = 0;
-      aspect = source.width / source.height;
+      aspect = (source.naturalWidth || source.width) / (source.naturalHeight || source.height);
     }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source);
   }
@@ -101,6 +103,7 @@ export function createCrt(canvas) {
     gl.uniform1f(loc.roll, state.roll);
     gl.uniform1f(loc.dot, state.dot);
     gl.uniform1f(loc.signal, state.signal);
+    gl.uniform1f(loc.mono, state.mono);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
 

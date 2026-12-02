@@ -15,38 +15,45 @@ uniform float uStatic;      // neige
 uniform float uRoll;        // défilement vertical (synchro qui décroche)
 uniform float uDot;         // point rémanent à l'extinction
 uniform float uSignal;      // présence de l'image
+uniform float uMono;        // 0 couleur, 1 phosphore vert monochrome
 
-const float CURVE = 0.11;   // bombé du verre
-const float CORNER = 0.09;  // arrondi des coins de l'image
+const float FRAME_CURVE = 0.11; // bombé du verre, pour le vignettage
+const float CURVE = 0.26;       // bombé de l'image : elle s'enroule vers les bords
+const float TURN = 0.05;        // poste tourné vers la gauche : côté droit plus proche
 const vec3 GLASS = vec3(0.05, 0.055, 0.05);  // noir du tube allumé
 const vec3 BEAM = vec3(0.85, 0.93, 1.0);     // blanc bleuté du faisceau
+
+// Gamme du phosphore vert : ombres, tons moyens, hautes lumières.
+const vec3 PHOSPHOR_LOW = vec3(0.0, 0.02, 0.012);
+const vec3 PHOSPHOR_MID = vec3(0.12, 0.42, 0.24);
+const vec3 PHOSPHOR_HIGH = vec3(0.62, 0.92, 0.66);
+const vec3 GLASS_MONO = vec3(0.02, 0.05, 0.035);
 
 float hash(vec2 p) {
   return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
 }
 
-// Déforme les coordonnées comme sur un tube bombé.
-vec2 bend(vec2 uv) {
-  vec2 c = uv * 2.0 - 1.0;
-  return c + c * (c.yx * c.yx) * CURVE;
+// Déforme les coordonnées (-1 → 1) comme sur un tube bombé.
+vec2 bend(vec2 c, float k) {
+  return c + c * (c.yx * c.yx) * k;
 }
 
-// 1 dans le rectangle arrondi de l'image, 0 au-dehors.
-float frame(vec2 c) {
-  vec2 a = vec2(uRes.x / uRes.y, 1.0);
-  vec2 q = abs(c) * a - (a - CORNER);
-  float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - CORNER;
-  float aa = 3.0 / uRes.y;
-  return 1.0 - smoothstep(-aa, aa, d);
+// Coordonnées dans l'image : perspective du poste tourné, puis bombé.
+// Normalisées pour rester dans [-1, 1] : l'image couvre tout le contour.
+vec2 project(vec2 c) {
+  vec2 q = c / (1.0 + TURN * c.x) * (1.0 - TURN);
+  return bend(q, CURVE) / (1.0 + CURVE);
 }
 
 void main() {
   float t = uTime;
   float screenAspect = uRes.x / uRes.y;
 
-  vec2 c = bend(vUv);
-  vec2 uv = c * 0.5 + 0.5;
-  float inside = frame(c);
+  // Le canevas couvre la boîte du verre ; sa forme exacte vient du
+  // clip-path relevé sur la photo (style.scss), pas du shader.
+  vec2 c = vUv * 2.0 - 1.0;
+  vec2 f = bend(c, FRAME_CURVE);
+  vec2 uv = project(c) * 0.5 + 0.5;
 
   // Ouverture : l'image tient dans un rectangle centré de taille uScale.
   vec2 d = abs(uv - 0.5) - uScale * 0.5;
@@ -95,24 +102,35 @@ void main() {
 
   // Scintillement et vignettage.
   col *= 0.97 + 0.03 * hash(vec2(floor(t * 60.0), 1.0));
-  float v = max(16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y), 0.0);
-  col *= pow(v, 0.2) * 1.15;
+  // Assez marqué pour donner du volume au verre, sans tomber au noir sur les
+  // bords : la découpe passe près des bords du canevas.
+  vec2 fv = clamp(f * 0.5 + 0.5, 0.0, 1.0);
+  float v = 16.0 * fv.x * fv.y * (1.0 - fv.x) * (1.0 - fv.y);
+  col *= mix(0.5, 1.2, pow(v, 0.35));
 
-  // Faisceau surexposé à l'allumage ; le noir d'un tube allumé reste gris.
-  col = mix(col, BEAM * 1.5, uFlash);
-  col = clamp(GLASS + col * (1.0 - GLASS), 0.0, 1.0);
+  // Phosphore monochrome : la luminance passe dans une gamme de verts.
+  float l = smoothstep(0.02, 0.95, clamp(dot(col, vec3(0.299, 0.587, 0.114)), 0.0, 1.0));
+  vec3 phosphor = mix(PHOSPHOR_LOW, PHOSPHOR_MID, smoothstep(0.0, 0.6, l));
+  phosphor = mix(phosphor, PHOSPHOR_HIGH, smoothstep(0.55, 1.0, l));
+  col = mix(col, phosphor, uMono);
+  vec3 beam = mix(BEAM, PHOSPHOR_HIGH, uMono);
+  vec3 glass = mix(GLASS, GLASS_MONO, uMono);
+
+  // Faisceau surexposé à l'allumage ; le noir d'un tube allumé n'est pas noir.
+  col = mix(col, beam * 1.5, uFlash);
+  col = clamp(glass + col * (1.0 - glass), 0.0, 1.0);
 
   // Halo autour de la ligne lumineuse et point rémanent au centre.
   float dist = length(max(d, 0.0) * vec2(screenAspect, 1.0));
   float r = length((uv - 0.5) * vec2(screenAspect, 1.0));
-  vec3 light = BEAM * (
+  vec3 light = beam * (
     exp(-dist * 45.0) * uFlash * 0.7 * (1.0 - open) +
     (exp(-r * 70.0) * 1.5 + exp(-r * 16.0) * 0.25) * uDot
-  ) * inside;
+  );
 
   // Canevas transparent hors de l'image : le verre de la photo reste visible.
   // Sortie en alpha prémultiplié.
-  float a = open * inside;
+  float a = open;
   float alpha = min(a + max(light.r, max(light.g, light.b)), 1.0);
   gl_FragColor = vec4(min(col * a + light, vec3(alpha)), alpha);
 }

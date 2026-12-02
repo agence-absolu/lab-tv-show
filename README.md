@@ -29,8 +29,10 @@ racine de domaine.
   photo, d'après des mesures faites sur l'original 4000 × 6000 (variables en
   tête de fichier).
 
-La vidéo diffusée se dépose dans `public/video/emission.mp4` (H.264 + AAC).
-Sans elle, le poste affiche une mire. Elle est cadrée en *cover* dans un écran
+Programme : à l'allumage, la mire ; quelques secondes plus tard, changement
+de chaîne vers l'émission ; à la fin de la vidéo, retour à la mire.
+L'émission se dépose dans `public/video/emission.mp4` (H.264 + AAC). Sans
+elle, le poste diffuse l'image fixe `src/assets/benjamin.webp`. Elle est cadrée en *cover* dans un écran
 4:3 : un cadrage paysage, visage centré, se rogne le moins.
 
 ## Publication

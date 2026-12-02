@@ -3,10 +3,17 @@ import './style.scss';
 import { createCrt } from './crt.js';
 import { createSound } from './sound.js';
 import { createTestCard } from './testcard.js';
+import stillUrl from './assets/benjamin.webp';
 
-// Vidéo diffusée à l'allumage : déposer le fichier dans public/video/.
-// Tant qu'il manque, le poste affiche la mire.
+// Programme : la mire à l'allumage, puis l'émission après un changement de
+// chaîne. L'émission est la vidéo déposée dans public/video/ ; tant qu'elle
+// manque, c'est l'image fixe de Benjamin.
 const VIDEO_URL = `${import.meta.env.BASE_URL}video/emission.mp4`;
+const TEST_CARD_DURATION = 3.2; // secondes de mire, allumage compris
+const MONOCHROME = true; // phosphore vert ; false pour la couleur
+
+// Teinte de la lumière projetée en monochrome (vert du phosphore).
+const PHOSPHOR = { r: 0.35, g: 0.85, b: 0.5 };
 
 const scene = document.querySelector('[data-scene]');
 const stage = scene.querySelector('.Stage');
@@ -19,6 +26,8 @@ const hint = scene.querySelector('[data-hint]');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sound = createSound();
 const testCard = createTestCard();
+const still = new Image();
+still.src = stillUrl;
 
 const video = document.createElement('video');
 video.src = VIDEO_URL;
@@ -29,9 +38,10 @@ video.addEventListener('loadeddata', () => { hasVideo = true; });
 video.addEventListener('error', () => { hasVideo = false; });
 
 // État de l'écran, animé par GSAP et lu par le shader à chaque image.
-const state = { scaleX: 0, scaleY: 0, flash: 0, static: 0, roll: 0, dot: 0, signal: 0 };
+const state = { scaleX: 0, scaleY: 0, flash: 0, static: 0, roll: 0, dot: 0, signal: 0, mono: MONOCHROME ? 1 : 0 };
 let isOn = false;
 let timeline = null;
+let program = null; // changement de chaîne programmé ou en cours
 let source = testCard;
 
 /**
@@ -48,6 +58,7 @@ let lastProbe = -1;
 function sampleTint(time) {
   if (time - lastProbe < 0.1) return;
   if (source === video && video.readyState < video.HAVE_CURRENT_DATA) return;
+  if (source.complete === false) return;
   lastProbe = time;
   probeCtx.drawImage(source, 0, 0, 8, 8);
   const data = probeCtx.getImageData(0, 0, 8, 8).data;
@@ -73,9 +84,10 @@ function updateGlow(time) {
   const beam = Math.max(state.flash, state.static * 0.7);
   const level = (Math.max(beam, state.signal * (0.3 + 0.7 * tint.luma)) * (0.35 + 0.65 * area) + state.dot * 0.2)
     * (0.93 + 0.07 * Math.random());
-  const mix = (c) => Math.round((c + (1 - c) * beam) * 255);
+  const hue = MONOCHROME ? PHOSPHOR : tint;
+  const mix = (c) => Math.round((c + (1 - c) * beam * (MONOCHROME ? 0.3 : 1)) * 255);
   scene.style.setProperty('--glow', (level * 0.55).toFixed(3));
-  scene.style.setProperty('--glow-rgb', `${mix(tint.r)} ${mix(tint.g)} ${mix(tint.b)}`);
+  scene.style.setProperty('--glow-rgb', `${mix(hue.r)} ${mix(hue.g)} ${mix(hue.b)}`);
 }
 
 const crt = createCrt(canvas);
@@ -107,12 +119,37 @@ function setSource(next) {
   crt?.setSource(next);
 }
 
-function startProgram() {
-  if (hasVideo) {
-    video.currentTime = 0;
-    video.play().catch(() => {});
+/**
+ * Changement de chaîne : un coup de neige, la nouvelle source arrive au plus
+ * fort du bruit, puis l'image roule avant d'accrocher sa synchro.
+ */
+function switchTo(next, onSwitch) {
+  program?.kill();
+  sound.glitch();
+  const swap = () => {
+    setSource(next);
+    onSwitch?.();
+  };
+  if (reduceMotion) {
+    swap();
+    return;
   }
-  setSource(hasVideo ? video : testCard);
+  program = gsap.timeline()
+    .to(state, { static: 0.9, duration: 0.12, ease: 'power1.in' })
+    .add(swap)
+    .to(state, { static: 0, duration: 0.6, ease: 'power2.in' })
+    .fromTo(state, { roll: 0 }, { roll: 1, duration: 0.7, ease: 'power3.out' }, '<');
+}
+
+function startBroadcast() {
+  if (hasVideo) {
+    switchTo(video, () => {
+      video.currentTime = 0;
+      video.play().catch(() => {});
+    });
+  } else {
+    switchTo(still);
+  }
 }
 
 function updateButton() {
@@ -127,7 +164,9 @@ function powerOn() {
   isOn = true;
   updateButton();
   timeline?.kill();
-  startProgram();
+  program?.kill();
+  setSource(testCard);
+  program = gsap.delayedCall(TEST_CARD_DURATION, startBroadcast);
   sound.powerOn();
 
   if (reduceMotion) {
@@ -153,6 +192,7 @@ function powerOff() {
   isOn = false;
   updateButton();
   timeline?.kill();
+  program?.kill();
   video.pause();
   sound.powerOff();
 
@@ -174,10 +214,7 @@ function powerOff() {
 
 // Fin de l'émission : un coup de neige et retour à la mire.
 video.addEventListener('ended', () => {
-  if (!isOn) return;
-  setSource(testCard);
-  sound.glitch();
-  if (!reduceMotion) gsap.fromTo(state, { static: 0.8 }, { static: 0, duration: 0.7, ease: 'power2.in' });
+  if (isOn) switchTo(testCard);
 });
 
 button.addEventListener('click', () => (isOn ? powerOff() : powerOn()));
