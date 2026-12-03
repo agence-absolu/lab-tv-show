@@ -218,3 +218,8 @@ video.addEventListener('ended', () => {
 });
 
 button.addEventListener('click', () => (isOn ? powerOff() : powerOn()));
+
+// Réglage du contour de l'écran sur la photo (développement seulement).
+if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('calage')) {
+  import('./calage.js').then(({ startCalage }) => startCalage({ button, screen, stage }));
+}

@@ -1,0 +1,137 @@
+// Panneau du mode ?calage (développement seulement).
+.Calage {
+  backdrop-filter: blur(8px);
+  background: rgba(20, 14, 8, 0.82);
+  border-radius: 0.6rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  color: #f2efe9;
+  font-size: 0.8rem;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+  padding: 0.6rem 0.9rem;
+  position: fixed;
+  right: 1rem;
+  top: 1rem;
+  width: 17rem;
+  z-index: 10;
+
+  &-title {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  &-group {
+    border: 0;
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 0.6rem;
+
+    legend {
+      font-size: 0.7rem;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.2rem;
+      opacity: 0.7;
+      text-transform: uppercase;
+    }
+  }
+
+  &-field {
+    align-items: center;
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: 5.5rem 1fr 3rem;
+
+    input {
+      accent-color: #ff00ff;
+      width: 100%;
+    }
+  }
+
+  &-value {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  &-check {
+    align-items: center;
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  &-actions {
+    display: flex;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+
+    button {
+      background: #f2efe9;
+      border: 0;
+      border-radius: 0.3rem;
+      color: #1d1408;
+      cursor: pointer;
+      flex: 1;
+      font: inherit;
+      padding: 0.35rem 0;
+
+      &:first-child {
+        background: #ff00ff;
+        color: #fff;
+        font-weight: 600;
+      }
+    }
+  }
+
+  &-status {
+    margin-top: 0.4rem;
+    min-height: 1.2em;
+    opacity: 0.8;
+  }
+
+  &-help {
+    display: grid;
+    gap: 0.2rem;
+    margin: 0.5rem 0 0 1rem;
+    opacity: 0.85;
+  }
+
+  &-count {
+    font-variant-numeric: tabular-nums;
+    margin-top: 0.6rem;
+  }
+
+  // Calque posé sur la photo, au-dessus de l'écran.
+  &-overlay {
+    cursor: crosshair;
+    height: 100%;
+    inset: 0;
+    position: absolute;
+    touch-action: none;
+    user-select: none;
+    width: 100%;
+
+    &.is-hidden {
+      display: none;
+    }
+  }
+
+  &-curve {
+    fill: none;
+    pointer-events: none;
+    stroke: #ff00ff;
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  &-handle {
+    cursor: grab;
+    fill: rgba(255, 0, 255, 0.35);
+    stroke: #fff;
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+
+    &.is-selected {
+      fill: #fff;
+      stroke: #ff00ff;
+    }
+  }
+}
