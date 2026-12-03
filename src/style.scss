@@ -163,13 +163,15 @@ body {
     transform: translate(-50%, -50%);
     width: 3.2%;
 
-    // Anneau qui invite à cliquer tant que le poste n'a jamais été allumé.
+    // Anneau qui invite à cliquer tant que le poste est éteint ; son
+    // opacité vient de l'animation.
     &::after {
       animation: pulse 1.8s ease-out infinite;
       border: 2px solid rgba(255, 244, 220, 0.9);
       border-radius: 50%;
       content: '';
       inset: 18%;
+      opacity: 0;
       position: absolute;
     }
 
@@ -179,9 +181,13 @@ body {
     }
   }
 
-  &.was-used &-power::after {
+  &.is-on &-power::after {
     animation: none;
-    opacity: 0;
+  }
+
+  // Après extinction, l'anneau revient une fois l'écran tout à fait éteint.
+  &.was-used &-power::after {
+    animation-delay: 1.4s;
   }
 
   &-powerLabel {
@@ -209,5 +215,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .Stage-power::after {
     animation: none;
+    opacity: 0.9;
+  }
+
+  .Stage.is-on .Stage-power::after {
+    opacity: 0;
   }
 }
