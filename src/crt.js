@@ -61,9 +61,12 @@ export function createCrt(canvas) {
   let source = null;
   let aspect = 4 / 3;
   let lastFrame = -1;
+  let live = false;
 
-  function setSource(element) {
+  // live : canevas redessiné à chaque image (vidéo + incrustations).
+  function setSource(element, options = {}) {
     source = element;
+    live = Boolean(options.live);
     lastFrame = -1;
   }
 
@@ -75,6 +78,8 @@ export function createCrt(canvas) {
       if (source.currentTime === lastFrame) return;
       lastFrame = source.currentTime;
       aspect = source.videoWidth / source.videoHeight;
+    } else if (live) {
+      aspect = source.width / source.height;
     } else {
       // Canevas ou image fixe : un seul envoi, une fois l'image chargée.
       if (lastFrame === 0 || source.complete === false) return;

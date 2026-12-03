@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import './style.scss';
+import { createBroadcast } from './broadcast.js';
 import { createCrt } from './crt.js';
 import { createSound } from './sound.js';
 import { createTestCard } from './testcard.js';
@@ -11,6 +12,7 @@ import stillUrl from './assets/benjamin.webp';
 const VIDEO_URL = `${import.meta.env.BASE_URL}video/emission.mp4`;
 const TEST_CARD_DURATION = 3.2; // secondes de mire, allumage compris
 const MONOCHROME = true; // phosphore vert ; false pour la couleur
+const SPEECH_END = 2.9; // s : fin de la réplique dans la vidéo (silencedetect), début des cœurs
 
 // Teinte de la lumière projetée en monochrome (vert du phosphore).
 const PHOSPHOR = { r: 0.35, g: 0.85, b: 0.5 };
@@ -37,6 +39,9 @@ let hasVideo = false;
 video.addEventListener('loadeddata', () => { hasVideo = true; });
 video.addEventListener('error', () => { hasVideo = false; });
 
+// Image diffusée : la vidéo et ses cœurs, redessinée à chaque image.
+const broadcast = createBroadcast(video, { heartsFrom: reduceMotion ? Infinity : SPEECH_END });
+
 // État de l'écran, animé par GSAP et lu par le shader à chaque image.
 const state = { scaleX: 0, scaleY: 0, flash: 0, static: 0, roll: 0, dot: 0, signal: 0, mono: MONOCHROME ? 1 : 0 };
 let isOn = false;
@@ -57,7 +62,7 @@ let lastProbe = -1;
 
 function sampleTint(time) {
   if (time - lastProbe < 0.1) return;
-  if (source === video && video.readyState < video.HAVE_CURRENT_DATA) return;
+  if (source === broadcast.canvas && video.readyState < video.HAVE_CURRENT_DATA) return;
   if (source.complete === false) return;
   lastProbe = time;
   probeCtx.drawImage(source, 0, 0, 8, 8);
@@ -103,6 +108,7 @@ if (crt) {
   gsap.ticker.add((time) => {
     const busy = isOn || timeline?.isActive();
     if (!busy && idleDrawn) return;
+    if (source === broadcast.canvas) broadcast.draw(time);
     crt.render(state, time);
     updateGlow(time);
     idleDrawn = !busy;
@@ -116,7 +122,7 @@ if (crt) {
 function setSource(next) {
   source = next;
   lastProbe = -1;
-  crt?.setSource(next);
+  crt?.setSource(next, { live: next === broadcast.canvas });
 }
 
 /**
@@ -143,7 +149,8 @@ function switchTo(next, onSwitch) {
 
 function startBroadcast() {
   if (hasVideo) {
-    switchTo(video, () => {
+    switchTo(broadcast.canvas, () => {
+      broadcast.reset();
       video.currentTime = 0;
       video.play().catch(() => {});
     });
